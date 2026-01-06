@@ -3,6 +3,8 @@ from fastapi.security import APIKeyHeader
 from dotenv import load_dotenv
 import os
 import httpx
+import json
+from datetime import datetime
 
 load_dotenv()
 
@@ -65,3 +67,12 @@ async def wallet_check(coin_symbol: str, qty: float):
             raise HTTPException(status_code=503, detail="Binance is offline!")
         except httpx.HTTPStatusError:
             raise HTTPException(status_code=400, detail=f"Coin '{coin_symbol}' not found on Binance.")
+
+
+async def save_file(data: dict):
+    data["timestamp"] = datetime.now().isoformat()
+    
+    with open("wallet_history.jsonl", "a") as f:
+        f.write(json.dumps(data) + "\n")
+    
+    return data
