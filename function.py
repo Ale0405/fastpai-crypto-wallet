@@ -45,8 +45,8 @@ def check_api_user_key(api_key_user: str = Depends(api_key_user_header)):
     return api_key_user
 
 
-async def wallet_check(coin_symbol: str, qty: float):
-    symbol = f"{coin_symbol.upper()}USDT"
+async def wallet_check(coin_symbol: str, qty: float, target_currency: str = "USDT"):
+    symbol = f"{coin_symbol.upper()}{target_currency.upper()}"
     
     URL = f"https://api.binance.com/api/v3/ticker/price?symbol={symbol}"
     
