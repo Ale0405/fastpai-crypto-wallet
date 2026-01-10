@@ -10,3 +10,6 @@ wheels/
 # Virtual environments
 .venv
 .env
+
+# File test
+test_models.py

@@ -5,6 +5,8 @@ import os
 import httpx
 import json
 from datetime import datetime
+import google.generativeai as genai
+from classes import AdvisorPersonality
 
 load_dotenv()
 
@@ -68,7 +70,6 @@ async def wallet_check(coin_symbol: str, qty: float, target_currency: str = "USD
         except httpx.HTTPStatusError:
             raise HTTPException(status_code=400, detail=f"Coin '{coin_symbol}' not found on Binance.")
 
-
 async def save_file(data: dict):
     data["timestamp"] = datetime.now().isoformat()
     
@@ -76,3 +77,39 @@ async def save_file(data: dict):
         f.write(json.dumps(data) + "\n")
     
     return data
+
+async def analyze_portfolio_with_ai(portfolio_text: str, personality: AdvisorPersonality = AdvisorPersonality.GRANDPA):
+    api_key = os.getenv("GEMINI_API_KEY")
+    if not api_key:
+        return "AI Analysis not available (Missing Key)."
+    try:
+        genai.configure(api_key=api_key) # type: ignore
+        
+        model = genai.GenerativeModel("models/gemini-2.5-flash") # type: ignore
+        
+        prompts_map = {
+            AdvisorPersonality.GRANDPA: f"""
+                You are a wise and prudent farmer grandfather.
+                He uses agricultural metaphors ("don't lay all the eggs...", "he who sows the wind...").
+                He advises against unnecessary risks. Max 3 lines.
+                Data: {portfolio_text}
+            """,
+            AdvisorPersonality.WOLF: f"""
+                You are an aggressive Wall Street wolf.
+                Use terms like "HODL", "To the Moon", "Paper Hands".
+                Push for extreme risk. Max 3 lines.
+                Data: {portfolio_text}
+            """,
+            AdvisorPersonality.ROBOT: f"""
+                You are a cold analytical AI.
+                Answer ONLY with data, percentages and binary logic.
+                No emotion. Max 3 lines.
+                Data: {portfolio_text}
+            """
+        }
+        selected_prompt = prompts_map[personality]
+        response = await model.generate_content_async(selected_prompt)
+        return response.text
+    
+    except Exception as e:
+        return f"AI Error: {str(e)}"
